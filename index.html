@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142b3b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>My Portfolio v0.7</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#172b3a;--muted:#6d7d88;--line:#e4eaee;--blue:#2878b8;--green:#16845d;--red:#c14e4e;--amber:#d97706}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+header{background:#142b3b;color:white;padding:22px 18px 24px;border-radius:0 0 22px 22px}
+header .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;letter-spacing:.08em;font-size:13px}
+header .sync-badge{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:#e2edf3;padding:5px 10px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer}
+header small{display:block;color:#b9c8d1;margin-top:18px;font-size:13px}
+header h1{font-size:32px;margin:3px 0 5px;letter-spacing:-.04em}
+header .change{color:#71d5a5;font-weight:600;font-size:14px}
+header .change.negative{color:#ff8a8a}
+nav{display:flex;gap:8px;padding:14px 14px 4px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{border:0;border-radius:20px;padding:10px 15px;background:#e4ebef;color:#536572;white-space:nowrap;font-weight:600;font-size:13px;cursor:pointer}
+nav button.active{background:#142b3b;color:#fff}
+main{padding:12px 14px 42px;max-width:760px;margin:auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.metric span{display:block;color:var(--muted);font-size:12px}
+.metric strong{display:block;font-size:19px;margin-top:4px;letter-spacing:-.02em}
+h2{font-size:17px;margin:0 0 12px}
+h3{font-size:14px;margin:0 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:12px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;padding:8px 4px;border-bottom:1px solid var(--line)}
+td{padding:10px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+td:last-child,th:last-child{text-align:right}
+input,select{width:100%;border:1px solid #d6e0e6;border-radius:10px;padding:11px;background:white;color:var(--ink);font:inherit;margin:4px 0 12px}
+label{font-size:12px;font-weight:650;color:#536572;display:block}
+button.primary{background:var(--blue);color:white;border:0;border-radius:10px;padding:12px 15px;font-weight:700;cursor:pointer}
+button.secondary{background:#edf3f6;color:#294253;border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-weight:650;cursor:pointer}
+button.danger{background:#fff0f0;color:var(--red);border:1px solid #f0d7d7;border-radius:9px;padding:6px 9px;font-size:12px;cursor:pointer}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.hidden{display:none!important}
+.positive{color:var(--green)}
+.negative{color:var(--red)}
+.bar{height:12px;background:#e8eef1;border-radius:10px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%;transition:width .3s}
+.mini-bar-wrap{height:8px;background:#edf2f5;border-radius:6px;overflow:hidden;margin-top:4px}
+.mini-bar{height:100%;background:var(--blue);border-radius:6px}
+.notice{background:#eef5f8;border-radius:12px;padding:12px;font-size:13px;color:#425b6b;line-height:1.45;margin:10px 0}
+.empty{text-align:center;padding:24px 10px;color:var(--muted)}
+.chart-bars{display:flex;align-items:flex-end;gap:6px;height:140px;padding:16px 4px 4px;border-bottom:1px solid var(--line)}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
+.chart-col .fill{width:100%;max-width:28px;background:var(--blue);border-radius:6px 6px 0 0;min-height:2px;transition:height .3s}
+.chart-col .fill.green{background:var(--green)}
+.chart-col .val{font-size:10px;color:var(--muted);margin-bottom:3px;white-space:nowrap}
+.chart-labels{display:flex;gap:6px;padding:6px 4px 0}
+.chart-labels span{flex:1;text-align:center;font-size:10px;color:var(--muted)}
+.tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;background:#edf3f6;color:#425b6b}
+.tag.etf{background:#e3f3ec;color:#16845d}
+footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <span>MY PORTFOLIO</span>
+  <button class="sync-badge" id="headerSyncBtn" type="button" onclick="syncGoogleSheet()">↻ Live-Kurse</button>
+ </div>
+ <small>Gesamtwert deines Depots</small>
+ <h1 id="totalValue">0,00 €</h1>
+ <div class="change" id="totalGain">Wird berechnet …</div>
+ <small id="liveState" style="margin-top:8px;font-size:11px"></small>
+</header>
+
+<nav>
+ <button class="active" type="button" data-tab="dashboard">Übersicht</button>
+ <button type="button" data-tab="holdings">Depot</button>
+ <button type="button" data-tab="dividends">Dividenden</button>
+ <button type="button" data-tab="calculator">Rechner</button>
+ <button type="button" data-tab="prices">Live-Kurse</button>
+ <button type="button" data-tab="backup">Backup</button>
+</nav>
+
+<main>
+<!-- DASHBOARD -->
+<section id="dashboard">
+ <div class="grid">
+  <div class="panel metric"><span>Investiertes Kapital</span><strong id="invested">0,00 €</strong></div>
+  <div class="panel metric"><span>Wertzuwachs</span><strong id="gain">0,00 €</strong></div>
+  <div class="panel metric"><span>Positionen</span><strong id="count">0</strong></div>
+  <div class="panel metric"><span>Gesamtrendite</span><strong id="return">–</strong></div>
+  <div class="panel metric"><span>Dividende / Monat</span><strong id="dashDivMonth">0,00 €</strong></div>
+  <div class="panel metric"><span>Dividende / Jahr</span><strong id="dashDivYear">0,00 €</strong></div>
+ </div>
+
+ <div class="panel">
+  <h2>Depotaufteilung</h2>
+  <div class="bar" id="allocationBar"></div>
+  <div class="row small" style="margin-top:10px">
+   <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2878b8;margin-right:4px"></span>Aktien <b id="stocksPct">0 %</b></span>
+   <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#16845d;margin-right:4px"></span>ETFs <b id="etfsPct">0 %</b></span>
+  </div>
+ </div>
+
+ <div class="panel">
+  <div class="row"><h2>Top-Positionen (Anteil am Depot)</h2><button class="secondary" type="button" onclick="showTab('holdings')">Alle ansehen</button></div>
+  <div id="topHoldings"></div>
+ </div>
+
+ <div class="notice" id="syncStatusNotice">
+  Stelle unter <b>„Backup“</b> deine Sicherung wieder her. Deine Daten werden nur auf diesem Gerät gespeichert.
+ </div>
+</section>
+
+<!-- DEPOT -->
+<section id="holdings" class="hidden">
+ <div class="panel">
+  <h2>Alle Positionen</h2>
+  <div id="holdingsTable"></div>
+ </div>
+ <div class="panel">
+  <h2>Neue Position hinzufügen</h2>
+  <form id="holdingForm">
+   <label>Wertpapiername</label><input id="name" required placeholder="z. B. Apple">
+   <div class="grid">
+    <div><label>Google Finance Ticker</label><input id="symbol" required placeholder="z. B. NASDAQ:AAPL"></div>
+    <div><label>Art</label><select id="type"><option value="Aktie">Aktie</option><option value="ETF">ETF</option></select></div>
+   </div>
+   <div class="grid">
+    <div><label>Stückzahl</label><input id="shares" type="number" min="0.000001" step="any" required placeholder="z. B. 5.5"></div>
+    <div><label>Ø Kaufpreis (€)</label><input id="avg" type="number" min="0" step="any" required placeholder="z. B. 185.20"></div>
+   </div>
+   <label>Aktueller Kurs (€)</label><input id="price" type="number" min="0" step="any" required placeholder="z. B. 192.40">
+   <button class="primary" type="submit">Position speichern</button>
+  </form>
+ </div>
+</section>
+
+<!-- DIVIDENDEN -->
+<section id="dividends" class="hidden">
+ <div class="grid">
+  <div class="panel metric"><span>Dividenden gesamt</span><strong id="divTotalAll">0,00 €</strong></div>
+  <div class="panel metric"><span>Aktuelles Jahr (<span id="divCurYearLabel">2026</span>)</span><strong id="divCurYear">0,00 €</strong></div>
+ </div>
+
+ <div class="panel">
+  <div class="row">
+   <h2>Monatsübersicht</h2>
+   <select id="divYearFilter" style="width:auto;margin:0;padding:6px 10px" onchange="renderDividends()"></select>
+  </div>
+  <div class="chart-bars" id="divMonthChart"></div>
+  <div class="chart-labels" id="divMonthLabels"></div>
+ </div>
+
+ <div class="panel">
+  <h2>Jahresvergleich</h2>
+  <div id="divYearCompare"></div>
+ </div>
+
+ <div class="panel">
+  <h2>Dividende eintragen</h2>
+  <form id="divForm">
+   <div class="grid">
+    <div><label>Datum</label><input id="divDate" type="date" required></div>
+    <div><label>Betrag Netto (€)</label><input id="divAmount" type="number" min="0.01" step="any" required placeholder="z. B. 14.50"></div>
+   </div>
+   <label>Wertpapier</label><select id="divSymbol"></select>
+   <button class="primary" type="submit">Dividende speichern</button>
+  </form>
+ </div>
+
+ <div class="panel">
+  <h2>Erfasste Zahlungen</h2>
+  <div id="divList"></div>
+ </div>
+</section>
+
+<!-- ZINSESZINS & RECHNER -->
+<section id="calculator" class="hidden">
+ <div class="panel">
+  <h2>Zinseszins- & Zukunftsrechner</h2>
+  <p class="small" style="margin-top:-6px">Berechnet automatisch die mögliche Entwicklung ausgehend von deinem aktuellen Depotwert.</p>
+  <div class="grid">
+   <div><label>Startkapital (€)</label><input id="calcStart" type="number" step="any" oninput="calcProjection()"></div>
+   <div><label>Monatl. Sparrate (€)</label><input id="calcMonthly" type="number" step="any" value="300" oninput="calcProjection()"></div>
+  </div>
+  <div class="grid">
+   <div><label>Erwartete Rendite (% p.a.)</label><input id="calcRate" type="number" step="0.1" value="7" oninput="calcProjection()"></div>
+   <div><label>Laufzeit (Jahre)</label><input id="calcYears" type="number" min="1" max="50" value="15" oninput="calcProjection()"></div>
+  </div>
+  <button class="secondary" type="button" onclick="useCurrentDepotAsStart()" style="width:100%">Aktuellen Depotwert als Startkapital übernehmen</button>
+ </div>
+
+ <div class="grid-3">
+  <div class="panel metric"><span>Endkapital</span><strong id="calcEnd" class="positive">0 €</strong></div>
+  <div class="panel metric"><span>Eingezahlt</span><strong id="calcPaid">0 €</strong></div>
+  <div class="panel metric"><span>Rendite/Zins</span><strong id="calcGain" class="positive">0 €</strong></div>
+ </div>
+
+ <div class="panel">
+  <h2>Verlauf über die Jahre</h2>
+  <div id="calcChartWrap"></div>
+  <div id="calcTableWrap" style="margin-top:12px;max-height:240px;overflow-y:auto"></div>
+ </div>
+</section>
+
+<!-- LIVE-KURSE (GOOGLE SHEETS) -->
+<section id="prices" class="hidden">
+ <div class="panel">
+  <h2>Live-Kurse aus Google Sheets</h2>
+  <p class="muted" style="font-size:13px;line-height:1.5">Füge hier einmalig den <b>Teilen-Link</b> deiner Google-Sheets-Tabelle ein (<i>Teilen → Jeder mit dem Link → Betrachter → Link kopieren</i>).</p>
+  <label>Google Sheets Link</label>
+  <input id="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../edit?usp=sharing">
+  <div class="actions">
+   <button class="primary" type="button" onclick="saveSheetUrlAndSync()">Link speichern & Kurse laden</button>
+   <button class="secondary" type="button" onclick="syncGoogleSheet()">Jetzt aktualisieren</button>
+  </div>
+  <p id="sheetSyncMsg" class="small" style="margin-top:10px"></p>
+ </div>
+
+ <div class="panel">
+  <h2>Alternative: CSV-Datei importieren</h2>
+  <p class="muted" style="font-size:13px">Falls du offline bist oder Kurse manuell einspielen willst (Spalten: <code>symbol,price</code>).</p>
+  <input type="file" id="csvFile" accept=".csv,text/csv">
+  <div class="actions">
+   <button class="secondary" type="button" onclick="importCSV()">CSV importieren</button>
+   <button class="secondary" type="button" onclick="downloadTemplate()">Vorlage laden</button>
+  </div>
+  <p id="importStatus" class="small"></p>
+ </div>
+</section>
+
+<!-- BACKUP -->
+<section id="backup" class="hidden">
+ <div class="panel">
+  <h2>Datensicherung</h2>
+  <p class="muted" style="font-size:13px;line-height:1.5">Alle Bestände, Dividenden und dein Google-Sheets-Link bleiben lokal auf deinem Smartphone gespeichert. Erstelle regelmäßig ein JSON-Backup.</p>
+  <div class="actions">
+   <button class="primary" type="button" onclick="exportBackup()">Backup erstellen</button>
+   <button class="secondary" type="button" onclick="document.getElementById('backupFile').click()">Backup wiederherstellen</button>
+   <button class="danger" type="button" onclick="resetDefaults()">Alle Daten löschen</button>
+   <input id="backupFile" type="file" accept=".json,application/json" class="hidden">
+  </div>
+  <p id="backupStatus" class="small" style="margin-top:10px"></p>
+ </div>
+ <div class="panel">
+  <h3>App-Info</h3>
+  <p class="small">Version 0.7 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
+ </div>
+</section>
+</main>
+<footer>My Portfolio · Persönliches Depot · Version 0.7</footer>
+
+<script>
+const KEY = 'myPortfolio_v6';
+const DEFAULT_HOLDINGS = [];
+
+let data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], sheetUrl: '', lastSync: ''};
+
+const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
+const euroShort = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Number(n)||0);
+const num = n => Number(n)||0;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function load(){
+  try {
+    const x = JSON.parse(localStorage.getItem(KEY));
+    if(x && Array.isArray(x.holdings)){
+      data = {
+        holdings: x.holdings,
+        dividends: Array.isArray(x.dividends) ? x.dividends : [],
+        sheetUrl: x.sheetUrl || '',
+        lastSync: x.lastSync || ''
+      };
+    }
+  } catch(e){}
+  const su = document.getElementById('sheetUrl');
+  if(su) su.value = data.sheetUrl || '';
+  const dd = document.getElementById('divDate');
+  if(dd) dd.value = new Date().toISOString().slice(0,10);
+  render();
+  useCurrentDepotAsStart();
+}
+
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){}
+  render();
+}
+
+function totals(){
+  let value=0, invested=0, stocks=0, etfs=0;
+  data.holdings.forEach(h => {
+    const v = num(h.shares) * num(h.price);
+    const c = num(h.shares) * num(h.avg);
+    value += v; invested += c;
+    if(h.type === 'ETF') etfs += v; else stocks += v;
+  });
+  return {value, invested, gain: value-invested, stocks, etfs};
+}
+
+function render(){
+  const t = totals();
+  const pct = t.invested ? (t.gain / t.invested * 100) : 0;
+  document.getElementById('totalValue').textContent = euro(t.value);
+  const gEl = document.getElementById('totalGain');
+  gEl.textContent = data.holdings.length ? `${t.gain>=0?'+':''}${euro(t.gain)} (${pct>=0?'+':''}${pct.toFixed(2).replace('.',',')} %)` : 'Keine Positionen';
+  gEl.className = t.gain >= 0 ? 'change' : 'change negative';
+  document.getElementById('invested').textContent = euro(t.invested);
+  const gainCard = document.getElementById('gain');
+  gainCard.textContent = `${t.gain>=0?'+':''}${euro(t.gain)}`;
+  gainCard.className = t.gain >= 0 ? 'positive' : 'negative';
+  document.getElementById('count').textContent = data.holdings.length;
+  document.getElementById('return').textContent = t.invested ? `${pct>=0?'+':''}${pct.toFixed(2).replace('.',',')} %` : '–';
+
+  document.getElementById('return').className = !t.invested ? '' : (t.gain >= 0 ? 'positive' : 'negative');
+  renderDashDividends();
+
+  const sp = t.value ? t.stocks/t.value*100 : 0;
+  const ep = t.value ? t.etfs/t.value*100 : 0;
+  document.getElementById('stocksPct').textContent = sp.toFixed(1).replace('.',',') + ' %';
+  document.getElementById('etfsPct').textContent = ep.toFixed(1).replace('.',',') + ' %';
+  document.getElementById('allocationBar').innerHTML = `<i style="width:${sp}%;background:#2878b8"></i><i style="width:${ep}%;background:#16845d"></i>`;
+
+  const sorted = [...data.holdings].sort((a,b) => (b.shares*b.price) - (a.shares*a.price));
+  document.getElementById('topHoldings').innerHTML = sorted.length ? sorted.slice(0,6).map(h => {
+    const val = h.shares * h.price;
+    const sharePct = t.value ? (val / t.value * 100) : 0;
+    return `<div style="margin-bottom:10px">
+      <div class="row">
+        <div><b>${esc(h.name)}</b> <span class="tag ${h.type==='ETF'?'etf':''}">${h.type}</span></div>
+        <div style="text-align:right"><b>${euro(val)}</b> <span class="small">(${sharePct.toFixed(1).replace('.',',')} %)</span></div>
+      </div>
+      <div class="mini-bar-wrap"><div class="mini-bar" style="width:${Math.min(sharePct*2.5,100)}%;background:${h.type==='ETF'?'#16845d':'#2878b8'}"></div></div>
+    </div>`;
+  }).join('') : '<div class="empty">Noch keine Positionen.</div>';
+
+  document.getElementById('holdingsTable').innerHTML = sorted.length ? `<table>
+    <thead><tr><th>Wertpapier</th><th>Stück / Kurs</th><th>Wert / G/V</th><th></th></tr></thead>
+    <tbody>${sorted.map(h => {
+      const val = h.shares * h.price;
+      const cost = h.shares * h.avg;
+      const gv = val - cost;
+      const gvPct = cost ? (gv/cost*100) : 0;
+      const sharePct = t.value ? (val/t.value*100) : 0;
+      return `<tr>
+        <td><b>${esc(h.name)}</b><br><span class="small">${esc(h.symbol)} · ${sharePct.toFixed(1).replace('.',',')} %</span></td>
+        <td>${h.shares}<br><span class="small">${euro(h.price)}</span></td>
+        <td><b>${euro(val)}</b><br><span class="small ${gv>=0?'positive':'negative'}">${gv>=0?'+':''}${gvPct.toFixed(1).replace('.',',')} %</span></td>
+        <td><button class="danger" type="button" onclick="removeHolding('${h.id}')">×</button></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>` : '<div class="empty">Noch keine Positionen vorhanden.</div>';
+
+  if(data.lastSync){
+    document.getElementById('syncStatusNotice').innerHTML = `Zuletzt aktualisiert: <b>${esc(data.lastSync)}</b>. Tippe oben auf „Live-Kurse“, um neue Kurse aus deinem Google Sheet zu laden.`;
+  }
+
+  populateDivSelect();
+  renderDividends();
+}
+
+/* Dividenden des laufenden Monats und Jahres bis heute (Ortszeit) */
+function dividendSums(now = new Date()){
+  const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const sum = prefix => data.dividends
+    .filter(d => d.date.startsWith(prefix) && d.date <= today)
+    .reduce((s,d) => s + num(d.amount), 0);
+  return {month: sum(today.slice(0,7)), year: sum(today.slice(0,4))};
+}
+
+function renderDashDividends(){
+  const d = dividendSums();
+  document.getElementById('dashDivMonth').textContent = euro(d.month);
+  document.getElementById('dashDivYear').textContent = euro(d.year);
+}
+document.addEventListener('visibilitychange', renderDashDividends);
+
+function showTab(tab){
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.id !== tab));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if(tab === 'calculator') calcProjection();
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+document.getElementById('holdingForm').addEventListener('submit', e => {
+  e.preventDefault();
+  data.holdings.push({
+    id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
+    name: document.getElementById('name').value.trim(),
+    symbol: document.getElementById('symbol').value.trim().toUpperCase(),
+    type: document.getElementById('type').value,
+    shares: num(document.getElementById('shares').value),
+    avg: num(document.getElementById('avg').value),
+    price: num(document.getElementById('price').value)
+  });
+  e.target.reset();
+  save();
+});
+
+function removeHolding(id){
+  if(confirm('Diese Position wirklich löschen?')){
+    data.holdings = data.holdings.filter(h => h.id !== id);
+    save();
+  }
+}
+
+/* DIVIDENDEN */
+function populateDivSelect(){
+  const sel = document.getElementById('divSymbol');
+  const chosen = sel.value;
+  sel.innerHTML = data.holdings.map(h => `<option value="${esc(h.symbol)}">${esc(h.name)}</option>`).join('');
+  if(data.holdings.some(h => h.symbol === chosen)) sel.value = chosen;
+}
+
+document.getElementById('divForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const sym = document.getElementById('divSymbol').value;
+  const h = data.holdings.find(x => x.symbol === sym);
+  data.dividends.push({
+    id: String(Date.now()),
+    date: document.getElementById('divDate').value,
+    amount: num(document.getElementById('divAmount').value),
+    symbol: sym,
+    name: h ? h.name : sym
+  });
+  document.getElementById('divAmount').value = '';
+  save();
+});
+
+function removeDividend(id){
+  data.dividends = data.dividends.filter(d => d.id !== id);
+  save();
+}
+
+function renderDividends(){
+  const curYear = String(new Date().getFullYear());
+  document.getElementById('divCurYearLabel').textContent = curYear;
+  const yearsSet = new Set([curYear, ...data.dividends.map(d => d.date.slice(0,4))]);
+  const years = [...yearsSet].sort().reverse();
+  const filterSel = document.getElementById('divYearFilter');
+  const prev = filterSel.value || curYear;
+  filterSel.innerHTML = years.map(y => `<option value="${y}" ${y===prev?'selected':''}>${y}</option>`).join('');
+  const selectedYear = filterSel.value || curYear;
+
+  const totalAll = data.dividends.reduce((s,d) => s + num(d.amount), 0);
+  const totalCur = data.dividends.filter(d => d.date.startsWith(curYear)).reduce((s,d) => s + num(d.amount), 0);
+  document.getElementById('divTotalAll').textContent = euro(totalAll);
+  document.getElementById('divCurYear').textContent = euro(totalCur);
+
+  const months = Array(12).fill(0);
+  data.dividends.filter(d => d.date.startsWith(selectedYear)).forEach(d => {
+    const m = parseInt(d.date.slice(5,7), 10) - 1;
+    if(m >= 0 && m < 12) months[m] += num(d.amount);
+  });
+  const maxM = Math.max(...months, 10);
+  const mLabels = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+  document.getElementById('divMonthChart').innerHTML = months.map(v => {
+    const hPct = (v / maxM * 100).toFixed(1);
+    return `<div class="chart-col"><span class="val">${v>0?v.toFixed(0):''}</span><div class="fill green" style="height:${hPct}%"></div></div>`;
+  }).join('');
+  document.getElementById('divMonthLabels').innerHTML = mLabels.map(l => `<span>${l}</span>`).join('');
+
+  const byYear = {};
+  data.dividends.forEach(d => {
+    const y = d.date.slice(0,4);
+    byYear[y] = (byYear[y] || 0) + num(d.amount);
+  });
+  const yKeys = Object.keys(byYear).sort();
+  document.getElementById('divYearCompare').innerHTML = yKeys.length ? `<table>
+    <thead><tr><th>Jahr</th><th>Gesamt</th><th>Ø / Monat</th></tr></thead>
+    <tbody>${yKeys.map(y => `<tr><td><b>${y}</b></td><td>${euro(byYear[y])}</td><td>${euro(byYear[y]/12)}</td></tr>`).join('')}</tbody>
+  </table>` : '<div class="small muted">Noch keine Dividenden erfasst. Trage unten deine erste Ausschüttung ein.</div>';
+
+  const sortedDiv = [...data.dividends].sort((a,b) => b.date.localeCompare(a.date));
+  document.getElementById('divList').innerHTML = sortedDiv.length ? `<table>
+    <tbody>${sortedDiv.map(d => `<tr>
+      <td><b>${esc(d.name)}</b><br><span class="small">${esc(d.date)}</span></td>
+      <td class="positive"><b>+${euro(d.amount)}</b></td>
+      <td><button class="danger" type="button" onclick="removeDividend('${d.id}')">×</button></td>
+    </tr>`).join('')}</tbody>
+  </table>` : '<div class="empty">Noch keine Zahlungen erfasst.</div>';
+}
+
+/* ZINSESZINSRECHNER */
+function useCurrentDepotAsStart(){
+  const t = totals();
+  document.getElementById('calcStart').value = Math.round(t.value);
+  calcProjection();
+}
+
+function calcProjection(){
+  const start = num(document.getElementById('calcStart').value);
+  const monthly = num(document.getElementById('calcMonthly').value);
+  const rate = num(document.getElementById('calcRate').value) / 100;
+  const years = Math.max(1, Math.min(50, parseInt(document.getElementById('calcYears').value,10) || 10));
+  const rMonth = Math.pow(1 + rate, 1/12) - 1;
+
+  let bal = start;
+  let paid = start;
+  const rows = [];
+  for(let y=1; y<=years; y++){
+    for(let m=0; m<12; m++){
+      bal = (bal + monthly) * (1 + rMonth);
+      paid += monthly;
+    }
+    rows.push({y, bal, paid, gain: bal - paid});
+  }
+  const last = rows[rows.length-1];
+  document.getElementById('calcEnd').textContent = euroShort(last.bal);
+  document.getElementById('calcPaid').textContent = euroShort(last.paid);
+  document.getElementById('calcGain').textContent = euroShort(last.gain);
+
+  const maxB = last.bal || 1;
+  const step = Math.max(1, Math.ceil(rows.length / 10));
+  const sample = rows.filter((_,i) => i % step === 0 || i === rows.length - 1);
+  document.getElementById('calcChartWrap').innerHTML = `<div class="chart-bars">${sample.map(r => {
+    const h = (r.bal / maxB * 100).toFixed(1);
+    return `<div class="chart-col"><span class="val">${(r.bal/1000).toFixed(0)}k</span><div class="fill" style="height:${h}%"></div></div>`;
+  }).join('')}</div><div class="chart-labels">${sample.map(r => `<span>J${r.y}</span>`).join('')}</div>`;
+
+  document.getElementById('calcTableWrap').innerHTML = `<table>
+    <thead><tr><th>Jahr</th><th>Eingezahlt</th><th>Zins/Rendite</th><th>Gesamt</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td>Jahr ${r.y}</td><td>${euroShort(r.paid)}</td><td class="positive">${euroShort(r.gain)}</td><td><b>${euroShort(r.bal)}</b></td></tr>`).join('')}</tbody>
+  </table>`;
+}
+
+/* GOOGLE SHEETS LIVE-SYNC */
+function saveSheetUrlAndSync(){
+  data.sheetUrl = document.getElementById('sheetUrl').value.trim();
+  save();
+  syncGoogleSheet();
+}
+
+function splitCSV(text){
+  const clean = text.replace(/^\uFEFF/,'');
+  const first = clean.split(/\r?\n/)[0];
+  const sep = first.includes(';') ? ';' : ',';
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for(let i=0; i<clean.length; i++){
+    const c = clean[i];
+    if(quoted){
+      if(c === '"' && clean[i+1] === '"'){ cell += '"'; i++; }
+      else if(c === '"') quoted = false;
+      else cell += c;
+    }
+    else if(c === '"') quoted = true;
+    else if(c === sep){ row.push(cell.trim()); cell = ''; }
+    else if(c === '\n'){ row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+    else if(c !== '\r') cell += c;
+  }
+  if(cell || row.length){ row.push(cell.trim()); rows.push(row); }
+  return rows;
+}
+
+function parsePrice(raw){
+  let v = String(raw || '').replace(/[^0-9.,-]/g,'');
+  if(v.lastIndexOf(',') > v.lastIndexOf('.')) v = v.replace(/\./g,'').replace(',','.');
+  else v = v.replace(/,/g,'');
+  return Number(v);
+}
+
+function parseCSV(text){
+  if(text.trim().startsWith('<')) throw Error('Der Link liefert eine Webseite statt CSV.');
+  const lines = splitCSV(text);
+  if(lines.length < 2) throw Error('CSV enthält keine Datenzeilen.');
+  const head = lines.shift().map(x => x.toLowerCase());
+  const si = head.findIndex(x => ['symbol','isin','ticker','wkn'].includes(x));
+  const pi = head.findIndex(x => ['price','kurs','close','last','preis'].includes(x));
+  if(si < 0 || pi < 0) throw Error('Spalten „symbol“ und „price“ nicht gefunden.');
+  return lines.map(c => ({symbol: (c[si]||'').toUpperCase(), price: parsePrice(c[pi])}))
+    .filter(x => x.symbol && Number.isFinite(x.price) && x.price > 0);
+}
+
+const REFRESH_MS = 60 * 1000;
+let syncing = false;
+
+/* Normalen Teilen-Link in CSV-Abruf umwandeln */
+function csvUrl(u){
+  const m = u.match(/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([\w-]{20,})/);
+  if(!m) return u;
+  const gid = u.match(/[?#&]gid=(\d+)/);
+  return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv` + (gid ? `&gid=${gid[1]}` : '');
+}
+
+/* Teilen-Link: Abruf per Script-Tag (funktioniert auch aus lokal geöffneten Dateien) */
+function loadViaScript(url){
+  return new Promise((resolve, reject) => {
+    const cb = 'sheetCb' + Date.now();
+    const el = document.createElement('script');
+    const done = (fn, x) => { clearTimeout(timer); delete window[cb]; el.remove(); fn(x); };
+    const fail = () => done(reject, Error('Google Sheets nicht erreichbar'));
+    const timer = setTimeout(fail, 15000);
+    window[cb] = res => {
+      if(res.status === 'error') return done(reject, Error('Google meldet: ' + res.errors[0].detailed_message));
+      const cols = res.table.cols.map(c => String(c.label||'').trim().toLowerCase());
+      const si = cols.indexOf('symbol'), pi = cols.indexOf('price');
+      if(si < 0 || pi < 0) return done(reject, Error('Spalten „symbol“ und „price“ nicht gefunden.'));
+      done(resolve, res.table.rows.map(r => ({
+        symbol: String((r.c[si] && r.c[si].v) || '').trim().toUpperCase(),
+        price: Number(r.c[pi] && r.c[pi].v)
+      })).filter(x => x.symbol && x.price > 0));
+    };
+    el.onerror = fail;
+    el.src = url.replace('tqx=out:csv', 'headers=1&tqx=out:json;responseHandler:' + cb) + '&_t=' + Date.now();
+    document.head.appendChild(el);
+  });
+}
+
+async function fetchRows(link){
+  const url = csvUrl(link);
+  if(url.includes('/gviz/')) return loadViaScript(url);
+  const res = await fetch(url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now(), {cache:'no-store'});
+  if(!res.ok) throw Error('HTTP ' + res.status);
+  return parseCSV(await res.text());
+}
+
+async function syncGoogleSheet(auto){
+  const msg = document.getElementById('sheetSyncMsg');
+  const btn = document.getElementById('headerSyncBtn');
+  const state = document.getElementById('liveState');
+  if(!data.sheetUrl){
+    if(!auto){ showTab('prices'); msg.textContent = 'Bitte zuerst deinen Google-Sheets-Link eintragen.'; }
+    return;
+  }
+  if(syncing) return;
+  syncing = true;
+  btn.textContent = '⏳ Lädt …';
+  try {
+    const rows = await fetchRows(data.sheetUrl);
+    const found = new Set();
+    rows.forEach(r => data.holdings.forEach(h => {
+      if(h.symbol.toUpperCase() === r.symbol){ h.price = r.price; found.add(h.id); }
+    }));
+    if(data.holdings.length && !found.size) throw Error('Keine passenden Kurse in der Tabelle');
+    const now = new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});
+    data.lastSync = `${now} Uhr (${found.size} Kurse)`;
+    save();
+    const missing = data.holdings.filter(h => !found.has(h.id)).map(h => h.name);
+    msg.textContent = `Aktualisiert: ${found.size} von ${data.holdings.length} Positionen.` + (missing.length ? ' Ohne Kurs: ' + missing.join(', ') : '');
+    state.textContent = 'Stand: ' + data.lastSync + (missing.length ? ' · ' + missing.length + ' ohne Kurs' : '');
+    btn.textContent = '✓ Live';
+  } catch(e){
+    msg.textContent = 'Abruf fehlgeschlagen: ' + e.message + ' (Prüfe, ob die Tabelle für „Jeder mit dem Link“ freigegeben ist).';
+    state.textContent = '⚠ Keine Aktualisierung' + (data.lastSync ? ' · letzter Stand: ' + data.lastSync : '');
+    btn.textContent = '↻ Live-Kurse';
+  } finally {
+    syncing = false;
+  }
+}
+
+/* Automatisch: beim Öffnen, jede Minute, bei Rückkehr zur App und wenn wieder online */
+function autoSync(){ if(!document.hidden) syncGoogleSheet(true); }
+setInterval(autoSync, REFRESH_MS);
+document.addEventListener('visibilitychange', autoSync);
+window.addEventListener('online', autoSync);
+
+async function importCSV(){
+  const f = document.getElementById('csvFile').files[0];
+  const s = document.getElementById('importStatus');
+  if(!f){ s.textContent = 'Bitte zuerst eine CSV-Datei wählen.'; return; }
+  try {
+    const rows = parseCSV(await f.text());
+    let updated = 0;
+    rows.forEach(r => {
+      const h = data.holdings.find(x => x.symbol.toUpperCase() === r.symbol);
+      if(h){ h.price = r.price; updated++; }
+    });
+    save();
+    s.textContent = `Import fertig: ${updated} Kurse aktualisiert.`;
+  } catch(e){
+    s.textContent = 'Fehler: ' + e.message;
+  }
+}
+
+function downloadTemplate(){
+  const csv = 'symbol,price\n' + data.holdings.map(h => `${h.symbol},${h.price}`).join('\n');
+  downloadBlob(new Blob([csv],{type:'text/csv'}), 'kursvorlage.csv');
+}
+
+function exportBackup(){
+  const payload = {app:'My Portfolio', version:6, exportedAt:new Date().toISOString(), ...data};
+  downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}), 'my-portfolio-backup-v6.json');
+  document.getElementById('backupStatus').textContent = 'Backup wurde gespeichert.';
+}
+
+function resetDefaults(){
+  if(confirm('Wirklich alle Positionen und Dividenden löschen?')){
+    data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], sheetUrl: data.sheetUrl, lastSync: ''};
+    save();
+    document.getElementById('backupStatus').textContent = 'Daten gelöscht.';
+  }
+}
+
+function downloadBlob(blob,name){
+  const a = document.createElement('a'), url = URL.createObjectURL(blob);
+  a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
+}
+
+document.getElementById('backupFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try {
+    const x = JSON.parse(await f.text());
+    if(!Array.isArray(x.holdings)) throw Error('Ungültige Datei');
+    if(confirm('Bestehende Daten durch Backup ersetzen?')){
+      data = {holdings: x.holdings, dividends: x.dividends||[], sheetUrl: x.sheetUrl||'', lastSync: x.lastSync||''};
+      document.getElementById('sheetUrl').value = data.sheetUrl;
+      save();
+      document.getElementById('backupStatus').textContent = 'Backup wiederhergestellt.';
+    }
+  } catch(err){
+    document.getElementById('backupStatus').textContent = 'Fehler: ' + err.message;
+  }
+  e.target.value = '';
+});
+
+load();
+autoSync();
+</script>
+</body>
+</html>
