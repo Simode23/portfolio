@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#142b3b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<title>My Portfolio v1.0</title>
+<title>My Portfolio v1.1</title>
 <style>
 :root{--bg:#f3f6f8;--card:#fff;--ink:#172b3a;--muted:#6d7d88;--line:#e4eaee;--blue:#2878b8;--green:#16845d;--red:#c14e4e;--amber:#d97706}
 *{box-sizing:border-box}
@@ -314,11 +314,11 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  </div>
  <div class="panel">
   <h3>App-Info</h3>
-  <p class="small">Version 1.0 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
+  <p class="small">Version 1.1 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
  </div>
 </section>
 </main>
-<footer>My Portfolio · Persönliches Depot · Version 1.0</footer>
+<footer>My Portfolio · Persönliches Depot · Version 1.1</footer>
 
 <script>
 const KEY = 'myPortfolio_v6';
@@ -479,6 +479,13 @@ document.getElementById('holdingForm').addEventListener('submit', e => {
 function removeHolding(id){
   if(confirm('Diese Position wirklich löschen?')){
     data.holdings = data.holdings.filter(h => h.id !== id);
+    if(data.trades.some(t => t.before.id === id)){
+      if(confirm('Auch die Buchungen dieser Position aus der Historie entfernen?\n\nOK = entfernen (Fehleingabe, Korrektur)\nAbbrechen = in der Historie behalten')){
+        data.trades = data.trades.filter(t => t.before.id !== id);
+      } else {
+        data.trades.forEach(t => { if(t.before.id === id) t.deleted = true; });
+      }
+    }
     save();
   }
 }
@@ -509,6 +516,7 @@ function bookTrade(id, kind, shares, amount, date){
 function undoTrade(){
   const t = data.trades[data.trades.length-1];
   if(!t || !confirm('Letzte Buchung (' + t.before.name + ') rückgängig machen?')) return;
+  if(t.deleted){ data.trades.pop(); save(); return; }  // gelöschte Position nicht wiederherstellen
   const h = data.holdings.find(x => x.id === t.before.id);
   if(t.isNew) data.holdings = data.holdings.filter(x => x.id !== t.before.id);
   else if(h){ h.shares = t.before.shares; h.avg = t.before.avg; }
@@ -906,6 +914,7 @@ function exportBackup(){
 
 function resetDefaults(){
   if(confirm('Wirklich alle Positionen, Dividenden, Buchungen und Ziele löschen?')){
+    ['goalSave','goalDiv'].forEach(i => document.getElementById(i).value = '');
     data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], goals: {}, sheetUrl: data.sheetUrl, lastSync: ''};
     save();
     document.getElementById('backupStatus').textContent = 'Daten gelöscht.';
@@ -923,6 +932,7 @@ document.getElementById('backupFile').addEventListener('change', async e => {
     const x = JSON.parse(await f.text());
     if(!Array.isArray(x.holdings)) throw Error('Ungültige Datei');
     if(confirm('Bestehende Daten durch Backup ersetzen?')){
+      ['goalSave','goalDiv'].forEach(i => document.getElementById(i).value = '');
       data = {holdings: x.holdings, dividends: x.dividends||[], trades: x.trades||[], goals: x.goals||{}, sheetUrl: x.sheetUrl||'', lastSync: x.lastSync||''};
       document.getElementById('sheetUrl').value = data.sheetUrl;
       save();
