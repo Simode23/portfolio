@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#142b3b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<title>My Portfolio v0.7</title>
+<title>My Portfolio v0.8</title>
 <style>
 :root{--bg:#f3f6f8;--card:#fff;--ink:#172b3a;--muted:#6d7d88;--line:#e4eaee;--blue:#2878b8;--green:#16845d;--red:#c14e4e;--amber:#d97706}
 *{box-sizing:border-box}
@@ -123,6 +123,25 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
   <div id="holdingsTable"></div>
  </div>
  <div class="panel">
+  <h2>Kaufen / Verkaufen</h2>
+  <form id="tradeForm">
+   <label>Position</label><select id="tradeHolding" required></select>
+   <div class="grid">
+    <div><label>Aktion</label><select id="tradeKind"><option value="buy">Kauf</option><option value="sell">Verkauf</option></select></div>
+    <div><label>Datum</label><input id="tradeDate" type="date" required></div>
+   </div>
+   <div class="grid">
+    <div><label>Stückzahl</label><input id="tradeShares" type="number" min="0.000001" step="any" required placeholder="z. B. 1.6667"></div>
+    <div><label>Gesamtbetrag (€)</label><input id="tradeAmount" type="number" min="0" step="any" required placeholder="z. B. 100"></div>
+   </div>
+   <p class="small" style="margin-top:-4px">Gesamtbetrag: beim Kauf das Bezahlte, beim Verkauf der Erlös.</p>
+   <button class="primary" type="submit">Buchen</button>
+   <p id="tradeStatus" class="small" style="margin-bottom:0"></p>
+  </form>
+  <div id="tradeList"></div>
+ </div>
+
+ <div class="panel">
   <h2>Neue Position hinzufügen</h2>
   <form id="holdingForm">
    <label>Wertpapiername</label><input id="name" required placeholder="z. B. Apple">
@@ -136,6 +155,7 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
    </div>
    <label>Aktueller Kurs (€)</label><input id="price" type="number" min="0" step="any" required placeholder="z. B. 192.40">
    <button class="primary" type="submit">Position speichern</button>
+   <p class="small" style="color:var(--red);margin-bottom:0">Wichtig: Neue Wertpapiere auch im Google-Sheets-Dokument mit demselben Ticker ergänzen, sonst gibt es keine Live-Kurse.</p>
   </form>
  </div>
 </section>
@@ -249,17 +269,17 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  </div>
  <div class="panel">
   <h3>App-Info</h3>
-  <p class="small">Version 0.7 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
+  <p class="small">Version 0.8 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
  </div>
 </section>
 </main>
-<footer>My Portfolio · Persönliches Depot · Version 0.7</footer>
+<footer>My Portfolio · Persönliches Depot · Version 0.8</footer>
 
 <script>
 const KEY = 'myPortfolio_v6';
 const DEFAULT_HOLDINGS = [];
 
-let data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], sheetUrl: '', lastSync: ''};
+let data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], sheetUrl: '', lastSync: ''};
 
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
 const euroShort = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Number(n)||0);
@@ -273,6 +293,7 @@ function load(){
       data = {
         holdings: x.holdings,
         dividends: Array.isArray(x.dividends) ? x.dividends : [],
+        trades: Array.isArray(x.trades) ? x.trades : [],
         sheetUrl: x.sheetUrl || '',
         lastSync: x.lastSync || ''
       };
@@ -360,6 +381,7 @@ function render(){
   }
 
   populateDivSelect();
+  renderTrades();
   renderDividends();
 }
 
@@ -407,6 +429,71 @@ function removeHolding(id){
     save();
   }
 }
+
+/* KAUFEN / VERKAUFEN */
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const qty = n => new Intl.NumberFormat('de-DE',{maximumFractionDigits:6}).format(n);
+
+function bookTrade(id, kind, shares, amount, date){
+  const i = data.holdings.findIndex(h => h.id === id);
+  const h = data.holdings[i];
+  if(!h || !(shares > 0) || !(amount >= 0)) throw Error('Bitte Position, Stückzahl und Betrag prüfen.');
+  const before = {...h};
+  let realized = null;
+  if(kind === 'buy'){
+    const total = h.shares + shares;
+    h.avg = (h.shares * h.avg + amount) / total;
+    h.shares = +total.toFixed(6);
+  } else {
+    if(shares > h.shares + 0.000001) throw Error('Du hast nur ' + qty(h.shares) + ' Stück.');
+    realized = amount - Math.min(shares, h.shares) * h.avg;
+    h.shares = +(h.shares - shares).toFixed(6);
+    if(h.shares <= 0.000001) data.holdings.splice(i, 1);
+  }
+  data.trades.push({id: String(Date.now()), date, kind, shares, amount, realized, before, index: i});
+}
+
+function undoTrade(){
+  const t = data.trades[data.trades.length-1];
+  if(!t || !confirm('Letzte Buchung (' + t.before.name + ') rückgängig machen?')) return;
+  const h = data.holdings.find(x => x.id === t.before.id);
+  if(h){ h.shares = t.before.shares; h.avg = t.before.avg; }
+  else data.holdings.splice(t.index, 0, {...t.before});
+  data.trades.pop();
+  save();
+}
+
+function renderTrades(){
+  const sel = document.getElementById('tradeHolding');
+  const chosen = sel.value;
+  sel.innerHTML = '<option value="">Bitte wählen</option>' + data.holdings.map(h => `<option value="${esc(h.id)}">${esc(h.name)} (${qty(h.shares)} Stk.)</option>`).join('');
+  if(data.holdings.some(h => h.id === chosen)) sel.value = chosen;
+  const dd = document.getElementById('tradeDate');
+  if(!dd.value) dd.value = today();
+  const sum = data.trades.reduce((s,t) => s + num(t.realized), 0);
+  document.getElementById('tradeList').innerHTML = data.trades.length ? `<h3 style="margin-top:14px">Buchungen</h3>
+    <p class="small">Realisierter Gewinn/Verlust (vor Steuern): <b class="${sum>=0?'positive':'negative'}">${euro(sum)}</b></p>
+    <table><tbody>${[...data.trades].reverse().map(t => `<tr>
+      <td><b>${esc(t.before.name)}</b><br><span class="small">${esc(t.date)} · ${t.kind==='buy'?'Kauf':'Verkauf'} · ${qty(t.shares)} Stk.</span></td>
+      <td>${euro(t.amount)}${t.realized===null?'':`<br><span class="small ${t.realized>=0?'positive':'negative'}">${t.realized>=0?'+':''}${euro(t.realized)}</span>`}</td>
+    </tr>`).join('')}</tbody></table>
+    <button class="secondary" type="button" onclick="undoTrade()" style="margin-top:10px">Letzte Buchung rückgängig</button>` : '';
+}
+
+document.getElementById('tradeForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = id => document.getElementById(id).value;
+  const msg = document.getElementById('tradeStatus');
+  try {
+    bookTrade(v('tradeHolding'), v('tradeKind'), num(v('tradeShares')), num(v('tradeAmount')), v('tradeDate'));
+    document.getElementById('tradeShares').value = '';
+    document.getElementById('tradeAmount').value = '';
+    save();
+    msg.textContent = 'Gebucht.';
+  } catch(err){
+    msg.textContent = err.message;
+  }
+});
 
 /* DIVIDENDEN */
 function populateDivSelect(){
@@ -689,8 +776,8 @@ function exportBackup(){
 }
 
 function resetDefaults(){
-  if(confirm('Wirklich alle Positionen und Dividenden löschen?')){
-    data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], sheetUrl: data.sheetUrl, lastSync: ''};
+  if(confirm('Wirklich alle Positionen, Dividenden und Buchungen löschen?')){
+    data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], sheetUrl: data.sheetUrl, lastSync: ''};
     save();
     document.getElementById('backupStatus').textContent = 'Daten gelöscht.';
   }
@@ -707,7 +794,7 @@ document.getElementById('backupFile').addEventListener('change', async e => {
     const x = JSON.parse(await f.text());
     if(!Array.isArray(x.holdings)) throw Error('Ungültige Datei');
     if(confirm('Bestehende Daten durch Backup ersetzen?')){
-      data = {holdings: x.holdings, dividends: x.dividends||[], sheetUrl: x.sheetUrl||'', lastSync: x.lastSync||''};
+      data = {holdings: x.holdings, dividends: x.dividends||[], trades: x.trades||[], sheetUrl: x.sheetUrl||'', lastSync: x.lastSync||''};
       document.getElementById('sheetUrl').value = data.sheetUrl;
       save();
       document.getElementById('backupStatus').textContent = 'Backup wiederhergestellt.';
