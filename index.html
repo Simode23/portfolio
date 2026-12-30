@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#142b3b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<title>My Portfolio v0.8</title>
+<title>My Portfolio v0.9</title>
 <style>
 :root{--bg:#f3f6f8;--card:#fff;--ink:#172b3a;--muted:#6d7d88;--line:#e4eaee;--blue:#2878b8;--green:#16845d;--red:#c14e4e;--amber:#d97706}
 *{box-sizing:border-box}
@@ -26,7 +26,7 @@ main{padding:12px 14px 42px;max-width:760px;margin:auto}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.metric span{display:block;color:var(--muted);font-size:12px}
+.metric>span{display:block;color:var(--muted);font-size:12px}
 .metric strong{display:block;font-size:19px;margin-top:4px;letter-spacing:-.02em}
 h2{font-size:17px;margin:0 0 12px}
 h3{font-size:14px;margin:0 0 8px}
@@ -80,6 +80,7 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  <button class="active" type="button" data-tab="dashboard">Übersicht</button>
  <button type="button" data-tab="holdings">Depot</button>
  <button type="button" data-tab="dividends">Dividenden</button>
+ <button type="button" data-tab="history">Historie</button>
  <button type="button" data-tab="calculator">Rechner</button>
  <button type="button" data-tab="prices">Live-Kurse</button>
  <button type="button" data-tab="backup">Backup</button>
@@ -154,6 +155,7 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
     <div><label>Ø Kaufpreis (€)</label><input id="avg" type="number" min="0" step="any" required placeholder="z. B. 185.20"></div>
    </div>
    <label>Aktueller Kurs (€)</label><input id="price" type="number" min="0" step="any" required placeholder="z. B. 192.40">
+   <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input id="countAsBuy" type="checkbox" checked style="width:auto;margin:0"> Neuer Kauf (in der Historie zählen)</label>
    <button class="primary" type="submit">Position speichern</button>
    <p class="small" style="color:var(--red);margin-bottom:0">Wichtig: Neue Wertpapiere auch im Google-Sheets-Dokument mit demselben Ticker ergänzen, sonst gibt es keine Live-Kurse.</p>
   </form>
@@ -197,6 +199,28 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
   <h2>Erfasste Zahlungen</h2>
   <div id="divList"></div>
  </div>
+</section>
+
+<!-- HISTORIE -->
+<section id="history" class="hidden">
+ <div class="grid">
+  <div class="panel metric"><span>Eingezahlt diesen Monat</span><strong id="histMonth">0,00 €</strong></div>
+  <div class="panel metric"><span>Eingezahlt dieses Jahr</span><strong id="histYear">0,00 €</strong></div>
+ </div>
+ <div class="panel">
+  <div class="row">
+   <h2>Monate</h2>
+   <select id="histYearFilter" style="width:auto;margin:0;padding:6px 10px" onchange="renderHistory()"></select>
+  </div>
+  <div class="chart-bars" id="histChart"></div>
+  <div class="chart-labels" id="histLabels"></div>
+  <div id="histMonthTable" style="margin-top:12px"></div>
+ </div>
+ <div class="panel">
+  <h2>Jahresvergleich</h2>
+  <div id="histYearTable"></div>
+ </div>
+ <div class="notice"><b>Eingezahlt</b> = alle Käufe. Verkäufe werden nicht abgezogen. Gezählt werden nur in der App gebuchte Käufe.</div>
 </section>
 
 <!-- ZINSESZINS & RECHNER -->
@@ -269,11 +293,11 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  </div>
  <div class="panel">
   <h3>App-Info</h3>
-  <p class="small">Version 0.8 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
+  <p class="small">Version 0.9 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
  </div>
 </section>
 </main>
-<footer>My Portfolio · Persönliches Depot · Version 0.8</footer>
+<footer>My Portfolio · Persönliches Depot · Version 0.9</footer>
 
 <script>
 const KEY = 'myPortfolio_v6';
@@ -382,6 +406,7 @@ function render(){
 
   populateDivSelect();
   renderTrades();
+  renderHistory();
   renderDividends();
 }
 
@@ -410,6 +435,7 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 
 document.getElementById('holdingForm').addEventListener('submit', e => {
   e.preventDefault();
+  const count = document.getElementById('countAsBuy').checked;
   data.holdings.push({
     id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
     name: document.getElementById('name').value.trim(),
@@ -419,6 +445,10 @@ document.getElementById('holdingForm').addEventListener('submit', e => {
     avg: num(document.getElementById('avg').value),
     price: num(document.getElementById('price').value)
   });
+  if(count){
+    const h = data.holdings[data.holdings.length-1];
+    data.trades.push({id: String(Date.now()), date: today(), kind:'buy', shares:h.shares, amount:h.shares*h.avg, realized:null, before:{...h}, isNew:true, index:data.holdings.length-1});
+  }
   e.target.reset();
   save();
 });
@@ -457,7 +487,8 @@ function undoTrade(){
   const t = data.trades[data.trades.length-1];
   if(!t || !confirm('Letzte Buchung (' + t.before.name + ') rückgängig machen?')) return;
   const h = data.holdings.find(x => x.id === t.before.id);
-  if(h){ h.shares = t.before.shares; h.avg = t.before.avg; }
+  if(t.isNew) data.holdings = data.holdings.filter(x => x.id !== t.before.id);
+  else if(h){ h.shares = t.before.shares; h.avg = t.before.avg; }
   else data.holdings.splice(t.index, 0, {...t.before});
   data.trades.pop();
   save();
@@ -494,6 +525,31 @@ document.getElementById('tradeForm').addEventListener('submit', e => {
     msg.textContent = err.message;
   }
 });
+
+/* HISTORIE */
+function paidSum(prefix){
+  return data.trades.filter(t => t.kind === 'buy' && t.date.startsWith(prefix)).reduce((s,t) => s + num(t.amount), 0);
+}
+
+function renderHistory(){
+  const now = today(), curYear = now.slice(0,4);
+  document.getElementById('histMonth').textContent = euro(paidSum(now.slice(0,7)));
+  document.getElementById('histYear').textContent = euro(paidSum(curYear));
+  const years = [...new Set([curYear, ...data.trades.filter(t => t.kind === 'buy').map(t => t.date.slice(0,4))])].sort().reverse();
+  const sel = document.getElementById('histYearFilter');
+  const year = years.includes(sel.value) ? sel.value : curYear;
+  sel.innerHTML = years.map(y => `<option value="${y}" ${y===year?'selected':''}>${y}</option>`).join('');
+  const names = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  const months = names.map((n,i) => ({name:n, paid: paidSum(`${year}-${String(i+1).padStart(2,'0')}`)}));
+  const max = Math.max(...months.map(m => m.paid), 10);
+  document.getElementById('histChart').innerHTML = months.map(m => `<div class="chart-col"><span class="val">${m.paid>0?m.paid.toFixed(0):''}</span><div class="fill" style="height:${(m.paid/max*100).toFixed(1)}%"></div></div>`).join('');
+  document.getElementById('histLabels').innerHTML = names.map(n => `<span>${n[0]}</span>`).join('');
+  const table = (first, rows) => `<table><thead><tr><th>${first}</th><th>Eingezahlt</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td><b>${r.name}</b></td><td>${euro(r.paid)}</td></tr>`).join('')}</tbody></table>`;
+  const used = months.filter(m => m.paid > 0);
+  document.getElementById('histMonthTable').innerHTML = used.length ? table('Monat', used) : '<div class="empty">Noch keine Käufe in diesem Jahr.</div>';
+  document.getElementById('histYearTable').innerHTML = table('Jahr', [...years].reverse().map(y => ({name:y, paid: paidSum(y)})));
+}
 
 /* DIVIDENDEN */
 function populateDivSelect(){
