@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#142b3b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<title>My Portfolio v0.9</title>
+<title>My Portfolio v1.0</title>
 <style>
 :root{--bg:#f3f6f8;--card:#fff;--ink:#172b3a;--muted:#6d7d88;--line:#e4eaee;--blue:#2878b8;--green:#16845d;--red:#c14e4e;--amber:#d97706}
 *{box-sizing:border-box}
@@ -81,6 +81,7 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  <button type="button" data-tab="holdings">Depot</button>
  <button type="button" data-tab="dividends">Dividenden</button>
  <button type="button" data-tab="history">Historie</button>
+ <button type="button" data-tab="goals">Ziele</button>
  <button type="button" data-tab="calculator">Rechner</button>
  <button type="button" data-tab="prices">Live-Kurse</button>
  <button type="button" data-tab="backup">Backup</button>
@@ -223,6 +224,26 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  <div class="notice"><b>Eingezahlt</b> = alle Käufe. Verkäufe werden nicht abgezogen. Gezählt werden nur in der App gebuchte Käufe.</div>
 </section>
 
+<!-- ZIELE -->
+<section id="goals" class="hidden">
+ <div class="panel">
+  <div class="row">
+   <h2>Meine Ziele</h2>
+   <select id="goalYear" style="width:auto;margin:0;padding:6px 10px" onchange="renderGoals()"></select>
+  </div>
+  <form id="goalForm">
+   <div class="grid">
+    <div><label>Sparziel im Jahr (€)</label><input id="goalSave" type="number" min="0" step="any" placeholder="z. B. 3000"></div>
+    <div><label>Dividendenziel (€)</label><input id="goalDiv" type="number" min="0" step="any" placeholder="z. B. 300"></div>
+   </div>
+   <button class="primary" type="submit">Ziele speichern</button>
+   <p id="goalStatus" class="small" style="margin-bottom:0"></p>
+  </form>
+ </div>
+ <div class="panel"><h2>Sparziel</h2><div id="goalSaveView"></div></div>
+ <div class="panel"><h2>Dividendenziel</h2><div id="goalDivView"></div></div>
+</section>
+
 <!-- ZINSESZINS & RECHNER -->
 <section id="calculator" class="hidden">
  <div class="panel">
@@ -230,7 +251,7 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
   <p class="small" style="margin-top:-6px">Berechnet automatisch die mögliche Entwicklung ausgehend von deinem aktuellen Depotwert.</p>
   <div class="grid">
    <div><label>Startkapital (€)</label><input id="calcStart" type="number" step="any" oninput="calcProjection()"></div>
-   <div><label>Monatl. Sparrate (€)</label><input id="calcMonthly" type="number" step="any" value="300" oninput="calcProjection()"></div>
+   <div><label>Monatl. Sparrate (€)</label><input id="calcMonthly" type="number" step="any" value="200" oninput="calcProjection()"></div>
   </div>
   <div class="grid">
    <div><label>Erwartete Rendite (% p.a.)</label><input id="calcRate" type="number" step="0.1" value="7" oninput="calcProjection()"></div>
@@ -293,17 +314,17 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  </div>
  <div class="panel">
   <h3>App-Info</h3>
-  <p class="small">Version 0.9 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
+  <p class="small">Version 1.0 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
  </div>
 </section>
 </main>
-<footer>My Portfolio · Persönliches Depot · Version 0.9</footer>
+<footer>My Portfolio · Persönliches Depot · Version 1.0</footer>
 
 <script>
 const KEY = 'myPortfolio_v6';
 const DEFAULT_HOLDINGS = [];
 
-let data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], sheetUrl: '', lastSync: ''};
+let data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], goals: {}, sheetUrl: '', lastSync: ''};
 
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
 const euroShort = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Number(n)||0);
@@ -318,6 +339,7 @@ function load(){
         holdings: x.holdings,
         dividends: Array.isArray(x.dividends) ? x.dividends : [],
         trades: Array.isArray(x.trades) ? x.trades : [],
+        goals: x.goals || {},
         sheetUrl: x.sheetUrl || '',
         lastSync: x.lastSync || ''
       };
@@ -407,6 +429,7 @@ function render(){
   populateDivSelect();
   renderTrades();
   renderHistory();
+  renderGoals();
   renderDividends();
 }
 
@@ -550,6 +573,56 @@ function renderHistory(){
   document.getElementById('histMonthTable').innerHTML = used.length ? table('Monat', used) : '<div class="empty">Noch keine Käufe in diesem Jahr.</div>';
   document.getElementById('histYearTable').innerHTML = table('Jahr', [...years].reverse().map(y => ({name:y, paid: paidSum(y)})));
 }
+
+/* ZIELE */
+function goalStats(goal, have, year, now = today()){
+  const curYear = now.slice(0,4);
+  const monthsLeft = year > curYear ? 12 : year < curYear ? 0 : 13 - Number(now.slice(5,7));
+  const rest = Math.max(goal - have, 0);
+  return {reached: have >= goal - 0.005, pct: goal ? have/goal*100 : 0, rest, monthsLeft, perMonth: monthsLeft ? rest/monthsLeft : null};
+}
+
+function renderGoals(){
+  const cur = Number(today().slice(0,4));
+  const sel = document.getElementById('goalYear');
+  const years = [...new Set([String(cur+1), String(cur), ...Object.keys(data.goals)])].sort().reverse();
+  const year = years.includes(sel.value) ? sel.value : String(cur);
+  sel.innerHTML = years.map(y => `<option value="${y}" ${y===year?'selected':''}>${y}</option>`).join('');
+  const g = data.goals[year] || {};
+  [['goalSave', g.save], ['goalDiv', g.div]].forEach(([id, v]) => {
+    const el = document.getElementById(id);
+    if(document.activeElement !== el && (el.dataset.year !== year || !el.value)){ el.value = v || ''; el.dataset.year = year; }
+  });
+  const pct = n => n.toLocaleString('de-DE',{maximumFractionDigits:1}) + ' %';
+  const divOf = y => y === String(cur) ? dividendSums().year : data.dividends.filter(d => d.date.startsWith(y) && d.date <= today()).reduce((s,d) => s + num(d.amount), 0);
+  const view = (goal, have, label) => {
+    if(!goal) return `<div class="small">Noch kein Ziel für ${year}. Bisher: <b>${euro(have)}</b></div>`;
+    const st = goalStats(goal, have, year);
+    const c = st.reached ? 'positive' : 'negative';
+    const line = (a,b) => `<div class="row" style="margin:6px 0"><span>${a}</span><b class="${c}">${b}</b></div>`;
+    return `<div class="row" style="margin:6px 0"><span>Ziel ${year}</span><b>${euro(goal)}</b></div>` +
+      line(label, euro(have)) + line('Erreicht', pct(st.pct)) +
+      line('Es fehlen noch', euro(st.rest) + ' (' + pct(Math.max(100-st.pct,0)) + ')') +
+      (st.perMonth === null ? '' : line(`Ø pro Monat noch (${st.monthsLeft} ${st.monthsLeft===1?'Monat':'Monate'})`, euro(st.perMonth))) +
+      `<div class="mini-bar-wrap"><div class="mini-bar" style="width:${Math.min(st.pct,100)}%;background:${st.reached?'var(--green)':'var(--red)'}"></div></div>`;
+  };
+  document.getElementById('goalSaveView').innerHTML = view(g.save, paidSum(year), 'Bisher investiert');
+  const have = divOf(year), prevYear = String(Number(year)-1), prev = divOf(prevYear);
+  let compare = '';
+  if(prev > 0){
+    const diff = have - prev;
+    compare = `<p class="small">Zum Vorjahr ${prevYear} (${euro(prev)}): <b>${diff>=0?'+':''}${euro(diff)} (${diff>=0?'+':''}${pct(diff/prev*100)})</b></p>`;
+  }
+  document.getElementById('goalDivView').innerHTML = view(g.div, have, 'Bisher erhalten') + compare;
+}
+
+document.getElementById('goalForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const year = document.getElementById('goalYear').value;
+  data.goals[year] = {save: num(document.getElementById('goalSave').value), div: num(document.getElementById('goalDiv').value)};
+  save();
+  document.getElementById('goalStatus').textContent = 'Ziele für ' + year + ' gespeichert.';
+});
 
 /* DIVIDENDEN */
 function populateDivSelect(){
@@ -827,13 +900,13 @@ function downloadTemplate(){
 
 function exportBackup(){
   const payload = {app:'My Portfolio', version:6, exportedAt:new Date().toISOString(), ...data};
-  downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}), 'my-portfolio-backup-v6.json');
+  downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}), `Backup_${today().split('-').reverse().join('.')}.json`);
   document.getElementById('backupStatus').textContent = 'Backup wurde gespeichert.';
 }
 
 function resetDefaults(){
-  if(confirm('Wirklich alle Positionen, Dividenden und Buchungen löschen?')){
-    data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], sheetUrl: data.sheetUrl, lastSync: ''};
+  if(confirm('Wirklich alle Positionen, Dividenden, Buchungen und Ziele löschen?')){
+    data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], goals: {}, sheetUrl: data.sheetUrl, lastSync: ''};
     save();
     document.getElementById('backupStatus').textContent = 'Daten gelöscht.';
   }
@@ -850,7 +923,7 @@ document.getElementById('backupFile').addEventListener('change', async e => {
     const x = JSON.parse(await f.text());
     if(!Array.isArray(x.holdings)) throw Error('Ungültige Datei');
     if(confirm('Bestehende Daten durch Backup ersetzen?')){
-      data = {holdings: x.holdings, dividends: x.dividends||[], trades: x.trades||[], sheetUrl: x.sheetUrl||'', lastSync: x.lastSync||''};
+      data = {holdings: x.holdings, dividends: x.dividends||[], trades: x.trades||[], goals: x.goals||{}, sheetUrl: x.sheetUrl||'', lastSync: x.lastSync||''};
       document.getElementById('sheetUrl').value = data.sheetUrl;
       save();
       document.getElementById('backupStatus').textContent = 'Backup wiederhergestellt.';
