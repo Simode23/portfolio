@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#142b3b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<title>My Portfolio v1.4</title>
+<title>My Portfolio v1.5</title>
 <style>
 :root{--bg:#f3f6f8;--card:#fff;--ink:#172b3a;--muted:#6d7d88;--line:#e4eaee;--blue:#2878b8;--green:#16845d;--red:#c14e4e;--amber:#d97706}
 *{box-sizing:border-box}
@@ -195,7 +195,10 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
    <label>Wertpapier</label><select id="divSymbol"></select>
    <button class="primary" type="submit">Dividende speichern</button>
   </form>
-  <div id="divList" style="margin-top:12px"></div>
+  <details style="margin-top:14px">
+   <summary style="cursor:pointer;font-weight:700;padding:8px 0">Erfasste Dividenden (<span id="divListCount">0</span>)</summary>
+   <div id="divList"></div>
+  </details>
  </div>
 
  <div class="panel">
@@ -207,7 +210,10 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
    </div>
    <button class="primary" type="submit">Zinsen speichern</button>
   </form>
-  <div id="intList" style="margin-top:12px"></div>
+  <details style="margin-top:14px">
+   <summary style="cursor:pointer;font-weight:700;padding:8px 0">Erfasste Zinsen (<span id="intListCount">0</span>)</summary>
+   <div id="intList"></div>
+  </details>
  </div>
 </section>
 
@@ -323,11 +329,11 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  </div>
  <div class="panel">
   <h3>App-Info</h3>
-  <p class="small">Version 1.4 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
+  <p class="small">Version 1.5 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
  </div>
 </section>
 </main>
-<footer>My Portfolio · Persönliches Depot · Version 1.4</footer>
+<footer>My Portfolio · Persönliches Depot · Version 1.5</footer>
 
 <script>
 const KEY = 'myPortfolio_v6';
@@ -649,6 +655,7 @@ function renderInterest(){
   const year = data.interest.filter(z => z.date.startsWith(now.slice(0,4)) && z.date <= now).reduce((s,z) => s + num(z.amount), 0);
   document.getElementById('intCurYear').textContent = euro(year);
   const list = [...data.interest].sort((a,b) => b.date.localeCompare(a.date));
+  document.getElementById('intListCount').textContent = data.interest.length;
   document.getElementById('intList').innerHTML = list.length ? `<table><tbody>${list.map(z => `<tr>
     <td><span class="small">${esc(z.date)}</span></td>
     <td class="positive"><b>+${euro(z.amount)}</b></td>
@@ -739,6 +746,7 @@ function renderDividends(){
   </table>` : '<div class="small muted">Noch keine Dividenden erfasst. Trage unten deine erste Ausschüttung ein.</div>';
 
   const sortedDiv = [...data.dividends].sort((a,b) => b.date.localeCompare(a.date));
+  document.getElementById('divListCount').textContent = data.dividends.length;
   document.getElementById('divList').innerHTML = sortedDiv.length ? `<table>
     <tbody>${sortedDiv.map(d => `<tr>
       <td><b>${esc(d.name)}</b><br><span class="small">${esc(d.date)}</span></td>
