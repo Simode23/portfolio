@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#142b3b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<title>My Portfolio v1.5</title>
+<title>My Portfolio v1.6</title>
 <style>
 :root{--bg:#f3f6f8;--card:#fff;--ink:#172b3a;--muted:#6d7d88;--line:#e4eaee;--blue:#2878b8;--green:#16845d;--red:#c14e4e;--amber:#d97706}
 *{box-sizing:border-box}
@@ -59,6 +59,13 @@ button.danger{background:#fff0f0;color:var(--red);border:1px solid #f0d7d7;borde
 .chart-col .val{font-size:10px;color:var(--muted);margin-bottom:3px;white-space:nowrap}
 .chart-labels{display:flex;gap:6px;padding:6px 4px 0}
 .chart-labels span{flex:1;text-align:center;font-size:10px;color:var(--muted)}
+.switch{display:flex;width:max-content;margin:14px auto 4px;background:#e4ebef;border-radius:24px;padding:4px}
+.switch button{border:0;background:transparent;border-radius:20px;padding:9px 26px;font:inherit;font-weight:700;font-size:13px;color:#536572;cursor:pointer}
+.switch button.active{background:var(--blue);color:#fff}
+.podium{display:flex;align-items:flex-end;gap:8px;margin-top:8px;text-align:center}
+.podium>div{flex:1;min-width:0}
+.podium b,.podium span{display:block;font-size:12px;overflow-wrap:anywhere}
+.podium .step{margin-top:6px;border-radius:10px 10px 0 0;color:#fff;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;background:var(--blue)}
 .tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;background:#edf3f6;color:#425b6b}
 .tag.etf{background:#e3f3ec;color:#16845d}
 footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
@@ -170,7 +177,19 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
   <div class="panel metric"><span>Zinsen <span id="intYearLabel">2027</span></span><strong id="intCurYear">0,00 €</strong></div>
  </div>
 
- <div class="panel">
+ <div class="switch">
+  <button type="button" id="viewOverview" class="active" onclick="setDivView('overview')">Übersicht</button>
+  <button type="button" id="viewChart" onclick="setDivView('chart')">Chart</button>
+ </div>
+
+ <div class="panel hidden" id="divRankPanel">
+  <h2 style="text-align:center">Top-Zahler <span id="rankYear"></span></h2>
+  <svg viewBox="0 0 120 100" width="96" height="80" aria-hidden="true" style="display:block;margin:0 auto" fill="#d4a017"><ellipse cx="48.6" cy="83.3" rx="7" ry="3" transform="rotate(46 48.6 83.3)"/><ellipse cx="45.5" cy="92.8" rx="7" ry="3" transform="rotate(-10 45.5 92.8)"/><ellipse cx="37.7" cy="78.0" rx="7" ry="3" transform="rotate(65 37.7 78.0)"/><ellipse cx="31.7" cy="85.9" rx="7" ry="3" transform="rotate(9 31.7 85.9)"/><ellipse cx="29.3" cy="69.6" rx="7" ry="3" transform="rotate(84 29.3 69.6)"/><ellipse cx="21.0" cy="75.2" rx="7" ry="3" transform="rotate(28 21.0 75.2)"/><ellipse cx="24.3" cy="59.1" rx="7" ry="3" transform="rotate(103 24.3 59.1)"/><ellipse cx="14.6" cy="61.6" rx="7" ry="3" transform="rotate(47 14.6 61.6)"/><ellipse cx="23.1" cy="47.6" rx="7" ry="3" transform="rotate(122 23.1 47.6)"/><ellipse cx="13.1" cy="46.9" rx="7" ry="3" transform="rotate(66 13.1 46.9)"/><ellipse cx="25.9" cy="36.3" rx="7" ry="3" transform="rotate(141 25.9 36.3)"/><ellipse cx="16.7" cy="32.4" rx="7" ry="3" transform="rotate(85 16.7 32.4)"/><ellipse cx="32.5" cy="26.6" rx="7" ry="3" transform="rotate(160 32.5 26.6)"/><ellipse cx="25.1" cy="19.9" rx="7" ry="3" transform="rotate(104 25.1 19.9)"/><ellipse cx="42.1" cy="19.4" rx="7" ry="3" transform="rotate(179 42.1 19.4)"/><ellipse cx="37.2" cy="10.6" rx="7" ry="3" transform="rotate(123 37.2 10.6)"/><ellipse cx="71.4" cy="83.3" rx="7" ry="3" transform="rotate(-46 71.4 83.3)"/><ellipse cx="74.5" cy="92.8" rx="7" ry="3" transform="rotate(10 74.5 92.8)"/><ellipse cx="82.3" cy="78.0" rx="7" ry="3" transform="rotate(-65 82.3 78.0)"/><ellipse cx="88.3" cy="85.9" rx="7" ry="3" transform="rotate(-9 88.3 85.9)"/><ellipse cx="90.7" cy="69.6" rx="7" ry="3" transform="rotate(-84 90.7 69.6)"/><ellipse cx="99.0" cy="75.2" rx="7" ry="3" transform="rotate(-28 99.0 75.2)"/><ellipse cx="95.7" cy="59.1" rx="7" ry="3" transform="rotate(-103 95.7 59.1)"/><ellipse cx="105.4" cy="61.6" rx="7" ry="3" transform="rotate(-47 105.4 61.6)"/><ellipse cx="96.9" cy="47.6" rx="7" ry="3" transform="rotate(-122 96.9 47.6)"/><ellipse cx="106.9" cy="46.9" rx="7" ry="3" transform="rotate(-66 106.9 46.9)"/><ellipse cx="94.1" cy="36.3" rx="7" ry="3" transform="rotate(-141 94.1 36.3)"/><ellipse cx="103.3" cy="32.4" rx="7" ry="3" transform="rotate(-85 103.3 32.4)"/><ellipse cx="87.5" cy="26.6" rx="7" ry="3" transform="rotate(-160 87.5 26.6)"/><ellipse cx="94.9" cy="19.9" rx="7" ry="3" transform="rotate(-104 94.9 19.9)"/><ellipse cx="77.9" cy="19.4" rx="7" ry="3" transform="rotate(-179 77.9 19.4)"/><ellipse cx="82.8" cy="10.6" rx="7" ry="3" transform="rotate(-123 82.8 10.6)"/><path d="M60 30l5.3 10.8 11.9 1.7-8.6 8.4 2 11.8L60 57.1l-10.6 5.6 2-11.8-8.6-8.4 11.9-1.7z"/></svg>
+  <div class="podium" id="podium"></div>
+  <div id="rankList" style="margin-top:14px"></div>
+ </div>
+
+ <div class="panel" id="divMonthPanel">
   <div class="row">
    <h2>Monatsübersicht</h2>
    <select id="divYearFilter" style="width:auto;margin:0;padding:6px 10px" onchange="renderDividends()"></select>
@@ -200,6 +219,15 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
    <div id="divList"></div>
   </details>
  </div>
+
+ <details class="panel">
+  <summary style="cursor:pointer;font-weight:700;font-size:17px">Dividenden je Monat</summary>
+  <div class="grid" style="margin-top:12px">
+   <div><label>Monat</label><select id="byMonth" onchange="renderByMonth()"></select></div>
+   <div><label>Jahr</label><select id="byMonthYear" onchange="renderByMonth()"></select></div>
+  </div>
+  <div id="byMonthList"></div>
+ </details>
 
  <div class="panel">
   <h2>Zinsen eintragen</h2>
@@ -329,11 +357,11 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  </div>
  <div class="panel">
   <h3>App-Info</h3>
-  <p class="small">Version 1.5 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
+  <p class="small">Version 1.6 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
  </div>
 </section>
 </main>
-<footer>My Portfolio · Persönliches Depot · Version 1.5</footer>
+<footer>My Portfolio · Persönliches Depot · Version 1.6</footer>
 
 <script>
 const KEY = 'myPortfolio_v6';
@@ -448,6 +476,8 @@ function render(){
   renderHistory();
   renderGoals();
   renderInterest();
+  renderRanking();
+  renderByMonth();
   renderDividends();
 }
 
@@ -648,6 +678,60 @@ document.getElementById('goalForm').addEventListener('submit', e => {
   save();
   document.getElementById('goalStatus').textContent = 'Ziele für ' + year + ' gespeichert.';
 });
+
+/* CHART & DIVIDENDEN JE MONAT */
+const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+function setDivView(v){
+  const chart = v === 'chart';
+  document.getElementById('divRankPanel').classList.toggle('hidden', !chart);
+  document.getElementById('divMonthPanel').classList.toggle('hidden', chart);
+  document.getElementById('viewChart').classList.toggle('active', chart);
+  document.getElementById('viewOverview').classList.toggle('active', !chart);
+}
+
+/* Summe je Wertpapier für einen Zeitraum (JJJJ oder JJJJ-MM), bis heute */
+function payers(prefix){
+  const map = new Map();
+  data.dividends.filter(d => d.date.startsWith(prefix) && d.date <= today()).forEach(d => {
+    const key = d.symbol || d.name;
+    const p = map.get(key) || {key, name: d.name, total: 0, months: Array(12).fill(0)};
+    p.total += num(d.amount);
+    p.months[Number(d.date.slice(5,7)) - 1] += num(d.amount);
+    map.set(key, p);
+  });
+  return [...map.values()].sort((a,b) => b.total - a.total);
+}
+
+function renderRanking(){
+  const year = today().slice(0,4);
+  document.getElementById('rankYear').textContent = year;
+  const paid = payers(year);
+  const step = (rank, height) => {
+    const p = paid[rank-1];
+    return `<div><b>${p ? esc(p.name) : '–'}</b><span class="positive">${p ? euro(p.total) : ''}</span><div class="step" style="height:${height}px">${rank}</div></div>`;
+  };
+  document.getElementById('podium').innerHTML = step(2,64) + step(1,90) + step(3,46);
+  const others = data.holdings.filter(h => !paid.some(p => p.key === h.symbol))
+    .map(h => ({name: h.name, total: 0, months: []}));
+  document.getElementById('rankList').innerHTML = [...paid, ...others].map(p => `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+    <div class="row"><b>${esc(p.name)}</b><b class="${p.total?'positive':'muted'}">${euro(p.total)}</b></div>
+    <div class="small">${p.months.map((v,i) => v ? `${MONTHS[i]} ${euro(v)}` : '').filter(Boolean).join(' · ') || 'Noch keine Zahlung'}</div>
+  </div>`).join('');
+}
+
+function renderByMonth(){
+  const now = today();
+  const mSel = document.getElementById('byMonth'), ySel = document.getElementById('byMonthYear');
+  const month = mSel.value || now.slice(5,7);
+  mSel.innerHTML = MONTHS.map((n,i) => { const v = String(i+1).padStart(2,'0'); return `<option value="${v}" ${v===month?'selected':''}>${n}</option>`; }).join('');
+  const years = [...new Set([now.slice(0,4), ...data.dividends.map(d => d.date.slice(0,4))])].sort().reverse();
+  const year = years.includes(ySel.value) ? ySel.value : now.slice(0,4);
+  ySel.innerHTML = years.map(y => `<option value="${y}" ${y===year?'selected':''}>${y}</option>`).join('');
+  const list = payers(`${year}-${month}`);
+  document.getElementById('byMonthList').innerHTML = list.length ? `<table><tbody>${list.map(p => `<tr><td><b>${esc(p.name)}</b></td><td class="positive">${euro(p.total)}</td></tr>`).join('')}
+    <tr><td><b>Gesamt</b></td><td><b>${euro(list.reduce((s,p) => s + p.total, 0))}</b></td></tr></tbody></table>` : '<div class="small">In diesem Monat wurde noch nichts erfasst.</div>';
+}
 
 /* ZINSEN */
 function renderInterest(){
