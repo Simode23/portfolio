@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#142b3b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<title>My Portfolio v1.1</title>
+<title>My Portfolio v1.2</title>
 <style>
 :root{--bg:#f3f6f8;--card:#fff;--ink:#172b3a;--muted:#6d7d88;--line:#e4eaee;--blue:#2878b8;--green:#16845d;--red:#c14e4e;--amber:#d97706}
 *{box-sizing:border-box}
@@ -168,6 +168,8 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  <div class="grid">
   <div class="panel metric"><span>Dividenden gesamt</span><strong id="divTotalAll">0,00 €</strong></div>
   <div class="panel metric"><span>Aktuelles Jahr (<span id="divCurYearLabel">2026</span>)</span><strong id="divCurYear">0,00 €</strong></div>
+  <div class="panel metric"><span>Dividenden diesen Monat</span><strong id="divCurMonth">0,00 €</strong></div>
+  <div class="panel metric"><span>Zinsen dieses Jahr</span><strong id="intCurYear">0,00 €</strong></div>
  </div>
 
  <div class="panel">
@@ -194,6 +196,18 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
    <label>Wertpapier</label><select id="divSymbol"></select>
    <button class="primary" type="submit">Dividende speichern</button>
   </form>
+ </div>
+
+ <div class="panel">
+  <h2>Zinsen eintragen</h2>
+  <form id="intForm">
+   <div class="grid">
+    <div><label>Datum</label><input id="intDate" type="date" required></div>
+    <div><label>Betrag Netto (€)</label><input id="intAmount" type="number" min="0.01" step="any" required placeholder="z. B. 12.30"></div>
+   </div>
+   <button class="primary" type="submit">Zinsen speichern</button>
+  </form>
+  <div id="intList" style="margin-top:12px"></div>
  </div>
 
  <div class="panel">
@@ -314,17 +328,17 @@ footer{text-align:center;color:#83919a;font-size:11px;padding:20px}
  </div>
  <div class="panel">
   <h3>App-Info</h3>
-  <p class="small">Version 1.1 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
+  <p class="small">Version 1.2 · Automatische Kurse · Lokale Speicherung · Google Sheets Live-Sync</p>
  </div>
 </section>
 </main>
-<footer>My Portfolio · Persönliches Depot · Version 1.1</footer>
+<footer>My Portfolio · Persönliches Depot · Version 1.2</footer>
 
 <script>
 const KEY = 'myPortfolio_v6';
 const DEFAULT_HOLDINGS = [];
 
-let data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], goals: {}, sheetUrl: '', lastSync: ''};
+let data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], interest: [], goals: {}, sheetUrl: '', lastSync: ''};
 
 const euro = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
 const euroShort = n => new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Number(n)||0);
@@ -339,6 +353,7 @@ function load(){
         holdings: x.holdings,
         dividends: Array.isArray(x.dividends) ? x.dividends : [],
         trades: Array.isArray(x.trades) ? x.trades : [],
+        interest: Array.isArray(x.interest) ? x.interest : [],
         goals: x.goals || {},
         sheetUrl: x.sheetUrl || '',
         lastSync: x.lastSync || ''
@@ -348,7 +363,8 @@ function load(){
   const su = document.getElementById('sheetUrl');
   if(su) su.value = data.sheetUrl || '';
   const dd = document.getElementById('divDate');
-  if(dd) dd.value = new Date().toISOString().slice(0,10);
+  if(dd) dd.value = today();
+  document.getElementById('intDate').value = today();
   render();
   useCurrentDepotAsStart();
 }
@@ -430,6 +446,7 @@ function render(){
   renderTrades();
   renderHistory();
   renderGoals();
+  renderInterest();
   renderDividends();
 }
 
@@ -444,6 +461,7 @@ function dividendSums(now = new Date()){
 
 function renderDashDividends(){
   const d = dividendSums();
+  document.getElementById('divCurMonth').textContent = euro(d.month);
   document.getElementById('dashDivMonth').textContent = euro(d.month);
   document.getElementById('dashDivYear').textContent = euro(d.year);
 }
@@ -630,6 +648,32 @@ document.getElementById('goalForm').addEventListener('submit', e => {
   data.goals[year] = {save: num(document.getElementById('goalSave').value), div: num(document.getElementById('goalDiv').value)};
   save();
   document.getElementById('goalStatus').textContent = 'Ziele für ' + year + ' gespeichert.';
+});
+
+/* ZINSEN */
+function renderInterest(){
+  const now = today();
+  const year = data.interest.filter(z => z.date.startsWith(now.slice(0,4)) && z.date <= now).reduce((s,z) => s + num(z.amount), 0);
+  document.getElementById('intCurYear').textContent = euro(year);
+  const list = [...data.interest].sort((a,b) => b.date.localeCompare(a.date));
+  document.getElementById('intList').innerHTML = list.length ? `<table><tbody>${list.map(z => `<tr>
+    <td><span class="small">${esc(z.date)}</span></td>
+    <td class="positive"><b>+${euro(z.amount)}</b></td>
+    <td><button class="danger" type="button" onclick="removeInterest('${esc(z.id)}')">×</button></td>
+  </tr>`).join('')}</tbody></table>` : '<div class="small">Noch keine Zinsen erfasst.</div>';
+}
+
+function removeInterest(id){
+  if(!confirm('Diesen Zinseintrag löschen?')) return;
+  data.interest = data.interest.filter(z => z.id !== id);
+  save();
+}
+
+document.getElementById('intForm').addEventListener('submit', e => {
+  e.preventDefault();
+  data.interest.push({id: String(Date.now()), date: document.getElementById('intDate').value, amount: num(document.getElementById('intAmount').value)});
+  document.getElementById('intAmount').value = '';
+  save();
 });
 
 /* DIVIDENDEN */
@@ -913,9 +957,9 @@ function exportBackup(){
 }
 
 function resetDefaults(){
-  if(confirm('Wirklich alle Positionen, Dividenden, Buchungen und Ziele löschen?')){
+  if(confirm('Wirklich alle Positionen, Dividenden, Buchungen, Zinsen und Ziele löschen?')){
     ['goalSave','goalDiv'].forEach(i => document.getElementById(i).value = '');
-    data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], goals: {}, sheetUrl: data.sheetUrl, lastSync: ''};
+    data = {holdings: JSON.parse(JSON.stringify(DEFAULT_HOLDINGS)), dividends: [], trades: [], interest: [], goals: {}, sheetUrl: data.sheetUrl, lastSync: ''};
     save();
     document.getElementById('backupStatus').textContent = 'Daten gelöscht.';
   }
@@ -933,7 +977,7 @@ document.getElementById('backupFile').addEventListener('change', async e => {
     if(!Array.isArray(x.holdings)) throw Error('Ungültige Datei');
     if(confirm('Bestehende Daten durch Backup ersetzen?')){
       ['goalSave','goalDiv'].forEach(i => document.getElementById(i).value = '');
-      data = {holdings: x.holdings, dividends: x.dividends||[], trades: x.trades||[], goals: x.goals||{}, sheetUrl: x.sheetUrl||'', lastSync: x.lastSync||''};
+      data = {holdings: x.holdings, dividends: x.dividends||[], trades: x.trades||[], interest: x.interest||[], goals: x.goals||{}, sheetUrl: x.sheetUrl||'', lastSync: x.lastSync||''};
       document.getElementById('sheetUrl').value = data.sheetUrl;
       save();
       document.getElementById('backupStatus').textContent = 'Backup wiederhergestellt.';
